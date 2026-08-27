@@ -1,0 +1,39 @@
+# Android and Gradle
+.gradle/
+.idea/
+local.properties
+*.iml
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Firebase Android configuration
+app/google-services.json
+
+# Firebase Functions
+functions/node_modules/
+functions/lib/
+
+# Signing and release credentials
+*.jks
+*.keystore
+key.properties
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+
+# Firebase local files
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Generated releases
+releases/
+
+# Uploaded source archive
+HoopLiveTournament_Full_Source.zip

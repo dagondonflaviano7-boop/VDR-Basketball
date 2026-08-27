@@ -1,0 +1,23 @@
+{
+  "rules": {
+    ".read": "auth != null",
+    "users": {
+      "$uid": {
+        ".write": "auth != null && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'admin')",
+        "role": { ".validate": "newData.val() === 'viewer' || newData.val() === 'scorer' || newData.val() === 'admin'" }
+      }
+    },
+    "games": {
+      "$gameId": {
+        ".write": "auth != null && (root.child('users').child(auth.uid).child('role').val() === 'admin' || root.child('users').child(auth.uid).child('role').val() === 'scorer')",
+        "live": {
+          "teamAScore": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "teamBScore": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+          "quarter": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10" },
+          "status": { ".validate": "newData.val() === 'scheduled' || newData.val() === 'live' || newData.val() === 'halftime' || newData.val() === 'finished'" }
+        },
+        "events": { ".indexOn": ["createdAt"] }
+      }
+    }
+  }
+}
