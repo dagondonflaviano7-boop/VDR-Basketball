@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  >
+
+  <title>VDR Basketball Live</title>
+
+  <style>
+    :root {
+      --ink: #07090d;
+      --surface: #151a22;
+      --surface-raised: #202630;
+      --line: rgba(255, 255, 255, 0.13);
+      --orange: #ff6a18;
+      --orange-light: #ffb35b;
+      --cream: #fff7ed;
+      --muted: #cdbdaf;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family:
+        Inter,
+        "Segoe UI",
+        Arial,
+        sans-serif;
+      color: var(--cream);
+      background: var(--ink);
+    }
+
+    button,
+    a {
+      font: inherit;
+    }
+
+    .arena {
+      position: relative;
+      isolation: isolate;
+      display: flex;
+      min-height: 100vh;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 20px 16px;
+    }
+
+    .arena::before {
+      position: absolute;
+      z-index: -2;
+      inset: 0;
+      content: "";
+      background:
+        radial-gradient(
+          circle at 12% 12%,
+          rgba(255, 106, 24, 0.20),
+          transparent 30rem
+        ),
+        radial-gradient(
+          circle at 90% 92%,
+          rgba(234, 79, 7, 0.15),
+          transparent 26rem
+        ),
+        linear-gradient(
+          135deg,
+          #080a0f 0%,
+          #10141c 53%,
+          #07090d 100%
+        );
+    }
+
+    .arena::after {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      pointer-events: none;
+      content: "";
+      opacity: 0.21;
+      background:
+        linear-gradient(
+          90deg,
+          transparent 49.7%,
+          rgba(255, 255, 255, 0.25) 49.8%,
+          rgba(255, 255, 255, 0.25) 50.2%,
+          transparent 50.3%
+        ),
+        radial-gradient(
+          ellipse at 50% 106%,
+          transparent 0 25%,
+          rgba(255, 255, 255, 0.20) 25.2% 25.5%,
+          transparent 25.7%
+        );
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 1024px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      flex: none;
+      place-items: center;
+      border: 1px solid rgba(255, 191, 105, 0.50);
+      border-radius: 13px;
+      color: #15110d;
+      background:
+        linear-gradient(
+          145deg,
+          #ffb54c,
+          #ff5c16 55%,
+          #e63609
+        );
+      box-shadow:
+        0 10px 28px rgba(255, 89, 16, 0.28);
+    }
+
+    .flame {
+      width: 20px;
+      height: 25px;
+      background: #17110c;
+      clip-path: polygon(
+        52% 0,
+        79% 34%,
+        70% 50%,
+        100% 73%,
+        84% 100%,
+        17% 100%,
+        0 70%,
+        28% 42%
+      );
+    }
+
+    .eyebrow {
+      margin: 0;
+      color: var(--orange-light);
+      font-family:
+        "Courier New",
+        monospace;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+    }
+
+    .brand-name {
+      overflow: hidden;
+      margin: 3px 0 0;
+      font-size: 17px;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .live-badge {
+      display: flex;
+      flex: none;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border: 1px solid rgba(255, 154, 61, 0.36);
+      border-radius: 999px;
+      color: #fff0db;
+      background: rgba(255, 106, 24, 0.10);
+      font-family:
+        "Courier New",
+        monospace;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ff8a31;
+      box-shadow: 0 0 12px #ff7a22;
+    }
+
+    .main {
+      display: flex;
+      width: 100%;
+      flex: 1;
+      align-items: center;
+      justify-content: center;
+      padding: 35px 0;
+    }
+
+    .signin-card {
+      display: grid;
+      width: 100%;
+      max-width: 860px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: rgba(21, 26, 34, 0.97);
+      box-shadow:
+        0 28px 80px rgba(0, 0, 0, 0.43),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .visual {
+      position: relative;
+      order: 2;
+      min-height: 230px;
+      overflow: hidden;
+      background:
+        linear-gradient(
+          145deg,
+          #321e15,
+          #16181d 70%
+        );
+    }
+
+    .visual::before,
+    .visual::after {
+      position: absolute;
+      border: 1px solid rgba(255, 188, 113, 0.23);
+      border-radius: 50%;
+      content: "";
+    }
+
+    .visual::before {
+      bottom: -135px;
+      left: -90px;
+      width: 270px;
+      height: 270px;
+    }
+
+    .visual::after {
+      top: -85px;
+      right: -85px;
+      width: 200px;
+      height: 200px;
+    }
+
+    .visual-copy {
+      position: relative;
+      z-index: 1;
+      max-width: 190px;
+      padding: 30px 26px;
+    }
+
+    .visual-copy p:last-child {
+      margin: 9px 0 0;
+      color: rgba(255, 247, 237, 0.78);
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.55;
+    }
+
+    .ball {
+      position: absolute;
+      right: 7%;
+      bottom: -18px;
+      width: 175px;
+      height: 175px;
+      overflow: hidden;
+      border: 5px solid rgba(255, 154, 61, 0.90);
+      border-radius: 50%;
+      background:
+        radial-gradient(
+          circle at 34% 28%,
+          #ffbd67 0,
+          #ef7e27 33%,
+          #b94713 72%,
+          #63230e 100%
+        );
+      box-shadow:
+        0 20px 45px rgba(0, 0, 0, 0.42),
+        0 0 36px rgba(255, 94, 19, 0.33);
+      animation: ball-float 5.5s ease-in-out infinite;
+    }
+
+    .ball::before {
+      position: absolute;
+      top: 50%;
+      left: -10%;
+      width: 120%;
+      height: 2px;
+      content: "";
+      background: rgba(49, 22, 12, 0.90);
+      transform: rotate(-8deg);
+    }
+
+    .ball::after {
+      position: absolute;
+      top: -10%;
+      left: 50%;
+      width: 2px;
+      height: 120%;
+      content: "";
+      background: rgba(49, 22, 12, 0.90);
+      transform: rotate(8deg);
+    }
+
+    .ball-arc {
+      position: absolute;
+      top: -12%;
+      left: 5%;
+      width: 60%;
+      height: 124%;
+      border: 2px solid rgba(49, 22, 12, 0.90);
+      border-top-color: transparent;
+      border-bottom-color: transparent;
+      border-radius: 50%;
+    }
+
+    .content {
+      order: 1;
+      padding: 32px 26px;
+    }
+
+    .member-pill {
+      display: inline-flex;
+      width: fit-content;
+      padding: 7px 12px;
+      border: 1px solid rgba(255, 208, 146, 0.20);
+      border-radius: 999px;
+      color: #ffd092;
+      background: rgba(255, 154, 61, 0.10);
+      font-family:
+        "Courier New",
+        monospace;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+    }
+
+    h1 {
+      max-width: 520px;
+      margin: 22px 0 0;
+      color: var(--cream);
+      font-size: clamp(30px, 7vw, 42px);
+      line-height: 1.05;
+      letter-spacing: -0.035em;
+    }
+
+    .description {
+      max-width: 520px;
+      margin: 17px 0 0;
+      color: #e7d9ca;
+      font-size: 16px;
+      line-height: 1.7;
+    }
+
+    .google-button {
+      display: flex;
+      width: 100%;
+      min-height: 56px;
+      margin-top: 30px;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 14px 18px;
+      border: 0;
+      border-radius: 15px;
+      color: #fff;
+      background: var(--orange);
+      box-shadow:
+        0 10px 24px rgba(255, 99, 19, 0.23);
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 700;
+      transition:
+        transform 180ms ease,
+        filter 180ms ease,
+        box-shadow 180ms ease;
+    }
+
+    .google-button:hover:not(:disabled) {
+      filter: brightness(1.06);
+      box-shadow:
+        0 16px 30px rgba(255, 99, 19, 0.32);
+      transform: translateY(-2px);
+    }
+
+    .google-button:disabled {
+      cursor: wait;
+      opacity: 0.74;
+    }
+
+    .google-mark {
+      display: grid;
+      width: 25px;
+      height: 25px;
+      flex: none;
+      place-items: center;
+      border-radius: 50%;
+      color: #4285f4;
+      background: #fff;
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .arrow {
+      margin-left: auto;
+      font-size: 20px;
+      opacity: 0.82;
+    }
+
+    .assurance {
+      margin: 15px 0 0;
+      color: #cabaae;
+      font-size: 12px;
+      line-height: 1.55;
+      text-align: center;
+    }
+
+    .legal {
+      margin-top: 26px;
+      padding-top: 19px;
+      border-top: 1px solid rgba(255, 255, 255, 0.10);
+      color: #cdbdaf;
+      font-size: 12px;
+      line-height: 1.55;
+      text-align: center;
+    }
+
+    .legal a {
+      color: #ffd092;
+      text-underline-offset: 4px;
+    }
+
+    .footer {
+      margin: 0;
+      color: #9f9186;
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .toast {
+      position: fixed;
+      z-index: 20;
+      right: 16px;
+      bottom: 18px;
+      left: 16px;
+      display: flex;
+      width: auto;
+      max-width: 430px;
+      margin: auto;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border: 1px solid rgba(255, 208, 146, 0.25);
+      border-radius: 17px;
+      color: var(--cream);
+      background: #20252e;
+      box-shadow: 0 25px 65px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(18px);
+      transition:
+        opacity 220ms ease,
+        transform 220ms ease;
+    }
+
+    .toast.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .toast-icon {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      flex: none;
+      place-items: center;
+      border-radius: 50%;
+      color: var(--orange-light);
+      background: rgba(255, 106, 24, 0.15);
+    }
+
+    .toast-message {
+      flex: 1;
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+
+    .toast-close {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      place-items: center;
+      border: 0;
+      border-radius: 9px;
+      color: rgba(255, 247, 237, 0.70);
+      background: transparent;
+      cursor: pointer;
+      font-size: 20px;
+    }
+
+    .toast-close:hover {
+      background: rgba(255, 255, 255, 0.10);
+    }
+
+    @keyframes ball-float {
+      0%,
+      100% {
+        transform: translateY(0) rotate(-6deg);
+      }
+
+      50% {
+        transform: translateY(-10px) rotate(4deg);
+      }
+    }
+
+    @media (min-width: 760px) {
+      .arena {
+        padding: 30px 28px;
+      }
+
+      .signin-card {
+        grid-template-columns: 0.92fr 1.08fr;
+      }
+
+      .visual {
+        order: 1;
+        min-height: 480px;
+      }
+
+      .content {
+        order: 2;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 48px;
+      }
+
+      .visual-copy {
+        padding: 40px 36px;
+      }
+
+      .ball {
+        right: 9%;
+        bottom: 63px;
+        width: 270px;
+        height: 270px;
+      }
+
+      .toast {
+        right: 26px;
+        left: auto;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="arena">
+    <header class="shell header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <span class="flame"></span>
+        </div>
+
+        <div>
+          <p class="eyebrow">COURTSIDE ACCESS</p>
+          <p class="brand-name">VDR Basketball Live</p>
+        </div>
+      </div>
+
+      <div class="live-badge">
+        <span class="live-dot"></span>
+        <span>LIVE</span>
+      </div>
+    </header>
+
+    <main class="shell main">
+      <section
+        class="signin-card"
+        aria-labelledby="welcome-heading"
+      >
+        <div class="visual" aria-hidden="true">
+          <div class="visual-copy">
+            <p class="eyebrow">GAME ON</p>
+            <p>
+              Every matchup. Every moment.
+              Right from the court.
+            </p>
+          </div>
+
+          <div class="ball">
+            <span class="ball-arc"></span>
+          </div>
+        </div>
+
+        <div class="content">
+          <div class="member-pill">MEMBER SIGN-IN</div>
+
+          <h1 id="welcome-heading">
+            Take your seat courtside.
+          </h1>
+
+          <p class="description">
+            Sign in to follow live scores, game updates,
+            team standings, and player statistics.
+          </p>
+
+          <button
+            id="google-signin"
+            class="google-button"
+            type="button"
+            aria-describedby="signin-assurance"
+          >
+            <span class="google-mark" aria-hidden="true">G</span>
+            <span id="button-label">Continue with Google</span>
+            <span class="arrow" aria-hidden="true">↗</span>
+          </button>
+
+          <p id="signin-assurance" class="assurance">
+            Google securely handles sign-in. Your basic profile
+            is used to create your VDR Basketball account.
+          </p>
+
+          <div class="legal">
+            #privacyPrivacy</a></a>
+            <span aria-hidden="true"> · </span>
+            <span>
+              By continuing, you agree to the Terms
+            </span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="shell">
+      <p class="footer">
+        VDR Basketball Live · Built for the love of the game
+      </p>
+    </footer>
+  </div>
+
+  <aside
+    id="connection-toast"
+    class="toast"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+  >
+    <span class="toast-icon" aria-hidden="true">●</span>
+
+    <p id="toast-message" class="toast-message">
+      Preparing your connection…
+    </p>
+
+    <button
+      id="dismiss-toast"
+      class="toast-close"
+      type="button"
+      aria-label="Dismiss connection status"
+    >
+      ×
+    </button>
+  </aside>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const signInButton =
+        document.getElementById("google-signin");
+
+      const buttonLabel =
+        document.getElementById("button-label");
+
+      const toast =
+        document.getElementById("connection-toast");
+
+      const toastMessage =
+        document.getElementById("toast-message");
+
+      const dismissToast =
+        document.getElementById("dismiss-toast");
+
+      let toastTimer;
+
+      function showToast(message) {
+        window.clearTimeout(toastTimer);
+        toastMessage.textContent = message;
+        toast.classList.add("visible");
+
+        toastTimer = window.setTimeout(function () {
+          toast.classList.remove("visible");
+        }, 5000);
+      }
+
+      signInButton.addEventListener("click", function () {
+        signInButton.disabled = true;
+        buttonLabel.textContent = "Connecting…";
+
+        showToast(
+          "Preparing your secure Google connection…"
+        );
+
+        window.setTimeout(function () {
+          showToast(
+            "Web authentication will be connected next."
+          );
+
+          buttonLabel.textContent =
+            "Continue with Google";
+
+          signInButton.disabled = false;
+        }, 1100);
+      });
+
+      dismissToast.addEventListener("click", function () {
+        window.clearTimeout(toastTimer);
+        toast.classList.remove("visible");
+      });
+    });
+  </script>
+</body>
+</html>
