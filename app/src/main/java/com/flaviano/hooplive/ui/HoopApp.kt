@@ -9,9 +9,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.credentials.*
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -27,10 +30,402 @@ import kotlinx.coroutines.launch
   listOf("home" to "Home","teams" to "Teams","standings" to "Standings","profile" to "Profile").forEach{(r,l)->NavigationBarItem(false,{nav.navigate(r){launchSingleTop=true}}, {Text(l.take(1))},label={Text(l)})}
  }}){p->NavHost(nav,"home",Modifier.padding(p)){composable("home"){HomeScreen(vm){nav.navigate("live/$it")}};composable("teams"){TeamsScreen(vm){nav.navigate("team/$it")}};composable("standings"){StandingsScreen(vm)};composable("profile"){ProfileScreen(vm){nav.navigate("admin")}};composable("team/{id}"){TeamDetail(vm,it.arguments?.getString("id").orEmpty()){id->nav.navigate("player/$id")}};composable("player/{id}"){PlayerDetail(vm,it.arguments?.getString("id").orEmpty())};composable("live/{id}"){LiveGameScreen(vm,it.arguments?.getString("id").orEmpty())};composable("admin"){AdminDashboard(vm)}}}
 }
-@Composable fun LoginScreen(vm:HoopViewModel){
- val context=LocalContext.current; val scope=rememberCoroutineScope(); val cm=remember{CredentialManager.create(context)}
- Box(Modifier.fillMaxSize().background(Color(0xFFFFF7ED)),contentAlignment=Alignment.Center){Card(Modifier.padding(24.dp).fillMaxWidth()){Column(Modifier.padding(28.dp),horizontalAlignment=Alignment.CenterHorizontally){Text("🏀",style=MaterialTheme.typography.displayLarge);Text("HoopLive",style=MaterialTheme.typography.headlineLarge,fontWeight=FontWeight.Black);Text("Tournament management and live scores",color=Color.Gray);Spacer(Modifier.height(24.dp));Button({scope.launch{try{val req=GetCredentialRequest.Builder().addCredentialOption(GetGoogleIdOption.Builder().setFilterByAuthorizedAccounts(false).setServerClientId(context.getString(com.flaviano.hooplive.R.string.default_web_client_id)).build()).build();val result=cm.getCredential(context,req);val token=GoogleIdTokenCredential.createFrom(result.credential.data).idToken;vm.signIn(token)}catch(_:GetCredentialException){}}},Modifier.fillMaxWidth()){Text("Continue with Google")}}}}
+@Composable
+fun LoginScreen(vm: HoopViewModel) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    val credentialManager = remember {
+        CredentialManager.create(context)
+    }
+
+    val authError by vm.authError.collectAsState()
+    val authLoading by vm.authLoading.collectAsState()
+
+    val courtBackground = Color(0xFF12151A)
+    val courtLine = Color(0xFF27303A)
+    val panelColor = Color(0xFF1D222B)
+    val accentOrange = Color(0xFFFF4B2B)
+    val basketballOrange = Color(0xFFE9822B)
+    val titleColor = Color(0xFFFFFFFF)
+    val mutedColor = Color(0xFF90A2BF)
+    val footerColor = Color(0xFF596579)
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(courtBackground)
+    ) {
+        Canvas(
+            modifier = Modifier.fillMaxSize()
+        ) {
+            val lineWidth = 2.dp.toPx()
+
+            drawCircle(
+                color = courtLine,
+                radius = size.width * 0.48f,
+                center = Offset(
+                    x = size.width / 2f,
+                    y = size.height * 0.90f
+                ),
+                style = Stroke(width = lineWidth)
+            )
+
+            drawCircle(
+                color = courtLine,
+                radius = size.width * 0.72f,
+                center = Offset(
+                    x = size.width / 2f,
+                    y = size.height * 0.97f
+                ),
+                style = Stroke(width = lineWidth)
+            )
+
+            drawLine(
+                color = courtLine,
+                start = Offset(
+                    x = 0f,
+                    y = size.height * 0.65f
+                ),
+                end = Offset(
+                    x = size.width * 0.18f,
+                    y = size.height * 0.58f
+                ),
+                strokeWidth = lineWidth
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    start = 22.dp,
+                    end = 22.dp,
+                    top = 28.dp,
+                    bottom = 34.dp
+                ),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(
+                modifier = Modifier.weight(0.65f)
+            )
+
+            Canvas(
+                modifier = Modifier.size(96.dp)
+            ) {
+                val strokeWidth = 2.dp.toPx()
+                val radius = size.minDimension * 0.40f
+                val centerPoint = center
+
+                drawCircle(
+                    color = basketballOrange,
+                    radius = radius,
+                    center = centerPoint,
+                    style = Stroke(width = strokeWidth)
+                )
+
+                drawLine(
+                    color = basketballOrange,
+                    start = Offset(
+                        x = centerPoint.x,
+                        y = centerPoint.y - radius
+                    ),
+                    end = Offset(
+                        x = centerPoint.x,
+                        y = centerPoint.y + radius
+                    ),
+                    strokeWidth = strokeWidth
+                )
+
+                drawLine(
+                    color = basketballOrange,
+                    start = Offset(
+                        x = centerPoint.x - radius,
+                        y = centerPoint.y
+                    ),
+                    end = Offset(
+                        x = centerPoint.x + radius,
+                        y = centerPoint.y
+                    ),
+                    strokeWidth = strokeWidth
+                )
+
+                drawArc(
+                    color = basketballOrange,
+                    startAngle = -90f,
+                    sweepAngle = 180f,
+                    useCenter = false,
+                    topLeft = Offset(
+                        x = centerPoint.x - radius,
+                        y = centerPoint.y - radius
+                    ),
+                    size = androidx.compose.ui.geometry.Size(
+                        width = radius,
+                        height = radius * 2f
+                    ),
+                    style = Stroke(width = strokeWidth)
+                )
+
+                drawArc(
+                    color = basketballOrange,
+                    startAngle = 90f,
+                    sweepAngle = 180f,
+                    useCenter = false,
+                    topLeft = Offset(
+                        x = centerPoint.x,
+                        y = centerPoint.y - radius
+                    ),
+                    size = androidx.compose.ui.geometry.Size(
+                        width = radius,
+                        height = radius * 2f
+                    ),
+                    style = Stroke(width = strokeWidth)
+                )
+            }
+
+            Spacer(
+                modifier = Modifier.weight(0.60f)
+            )
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = panelColor
+                ),
+                elevation = CardDefaults.cardElevation(
+                    defaultElevation = 10.dp
+                )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = 20.dp,
+                            vertical = 28.dp
+                        ),
+                    horizontalAlignment =
+                        Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "VDR Basketball Live",
+                        color = titleColor,
+                        style =
+                            MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Spacer(
+                        modifier = Modifier.height(10.dp)
+                    )
+
+                    Box(
+                        modifier = Modifier
+                            .width(34.dp)
+                            .height(2.dp)
+                            .background(
+                                color = accentOrange,
+                                shape = RoundedCornerShape(2.dp)
+                            )
+                    )
+
+                    Spacer(
+                        modifier = Modifier.height(16.dp)
+                    )
+
+                    Text(
+                        text =
+                            "Tournament management\nand live scores",
+                        color = mutedColor,
+                        style =
+                            MaterialTheme.typography.bodyMedium,
+                        textAlign =
+                            androidx.compose.ui.text.style.TextAlign.Center,
+                        lineHeight = 22.dp.value.sp
+                    )
+
+                    Spacer(
+                        modifier = Modifier.height(26.dp)
+                    )
+
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                vm.clearAuthError()
+
+                                try {
+                                    val request =
+                                        GetCredentialRequest.Builder()
+                                            .addCredentialOption(
+                                                GetGoogleIdOption
+                                                    .Builder()
+                                                    .setFilterByAuthorizedAccounts(
+                                                        false
+                                                    )
+                                                    .setServerClientId(
+                                                        context.getString(
+                                                            com.flaviano
+                                                                .hooplive
+                                                                .R
+                                                                .string
+                                                                .default_web_client_id
+                                                        )
+                                                    )
+                                                    .build()
+                                            )
+                                            .build()
+
+                                    val result =
+                                        credentialManager
+                                            .getCredential(
+                                                context = context,
+                                                request = request
+                                            )
+
+                                    val googleCredential =
+                                        GoogleIdTokenCredential
+                                            .createFrom(
+                                                result.credential.data
+                                            )
+
+                                    vm.signIn(
+                                        googleCredential.idToken
+                                    )
+                                } catch (
+                                    error:
+                                        GetCredentialException
+                                ) {
+                                    vm.setAuthError(
+                                        error.localizedMessage
+                                            ?: error
+                                                .javaClass
+                                                .simpleName
+                                    )
+                                } catch (
+                                    error: Exception
+                                ) {
+                                    vm.setAuthError(
+                                        error.localizedMessage
+                                            ?: "Unable to sign in."
+                                    )
+                                }
+                            }
+                        },
+                        enabled = !authLoading,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp),
+                        shape = RoundedCornerShape(28.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = accentOrange,
+                            contentColor = Color.White,
+                            disabledContainerColor =
+                                accentOrange.copy(
+                                    alpha = 0.60f
+                                ),
+                            disabledContentColor =
+                                Color.White.copy(
+                                    alpha = 0.80f
+                                )
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(
+                            defaultElevation = 0.dp,
+                            pressedElevation = 2.dp
+                        )
+                    ) {
+                        if (authLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(21.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
+
+                            Spacer(
+                                modifier = Modifier.width(10.dp)
+                            )
+
+                            Text(
+                                text = "Signing in...",
+                                fontWeight = FontWeight.Bold
+                            )
+                        } else {
+                            Surface(
+                                modifier = Modifier.size(23.dp),
+                                color = Color.White,
+                                shape = CircleShape
+                            ) {
+                                Box(
+                                    contentAlignment =
+                                        Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "G",
+                                        color = accentOrange,
+                                        fontWeight =
+                                            FontWeight.Black,
+                                        style =
+                                            MaterialTheme
+                                                .typography
+                                                .labelLarge
+                                    )
+                                }
+                            }
+
+                            Spacer(
+                                modifier = Modifier.width(11.dp)
+                            )
+
+                            Text(
+                                text = "Continue with Google",
+                                fontWeight = FontWeight.Bold,
+                                style =
+                                    MaterialTheme
+                                        .typography
+                                        .bodyLarge
+                            )
+                        }
+                    }
+
+                    if (!authError.isNullOrBlank()) {
+                        Spacer(
+                            modifier = Modifier.height(14.dp)
+                        )
+
+                        Text(
+                            text = authError.orEmpty(),
+                            color = Color(0xFFFF8A80),
+                            style =
+                                MaterialTheme.typography.bodySmall,
+                            textAlign =
+                                androidx.compose.ui.text.style
+                                    .TextAlign.Center
+                        )
+                    }
+
+                    Spacer(
+                        modifier = Modifier.height(18.dp)
+                    )
+
+                    Text(
+                        text =
+                            "COURTSIDE ACCESS • LIVE TOURNAMENTS",
+                        color = footerColor,
+                        style =
+                            MaterialTheme.typography.labelSmall,
+                        textAlign =
+                            androidx.compose.ui.text.style
+                                .TextAlign.Center
+                    )
+                }
+            }
+
+            Spacer(
+                modifier = Modifier.weight(0.35f)
+            )
+        }
+    }
 }
+
 @Composable fun HomeScreen(vm:HoopViewModel,onGame:(String)->Unit){val games by vm.games.collectAsState(); val live=games.filter{it.status=="live"}; Page("Games"){if(live.isNotEmpty()){Text("LIVE NOW",color=Color.Red,fontWeight=FontWeight.Bold);live.forEach{GameCard(it,onGame)}};Text("Today's & upcoming",style=MaterialTheme.typography.titleLarge);games.filter{it.status!="live"}.forEach{GameCard(it,onGame)}}}
 @Composable fun GameCard(g:GameSummary,onGame:(String)->Unit){Card(Modifier.fillMaxWidth().padding(vertical=6.dp).clickable{onGame(g.id)}){Column(Modifier.padding(16.dp)){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("${g.teamAName}  vs  ${g.teamBName}",fontWeight=FontWeight.Bold);Status(g.status)};Text("${g.date} ${g.time} • ${g.venue}",color=Color.Gray)}}}
 @Composable fun Status(s:String){Surface(color=if(s=="live")Color.Red else Color(0xFFE5E7EB),shape=RoundedCornerShape(12.dp)){Text(s.uppercase(),Modifier.padding(horizontal=9.dp,vertical=3.dp),color=if(s=="live")Color.White else Color.DarkGray)} }
