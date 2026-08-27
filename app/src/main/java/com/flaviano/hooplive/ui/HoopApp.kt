@@ -38,7 +38,102 @@ import kotlinx.coroutines.launch
 @Composable fun TeamDetail(vm:HoopViewModel,id:String,onPlayer:(String)->Unit){val t=vm.teams.collectAsState().value.firstOrNull{it.id==id};val ps=vm.players.collectAsState().value.filter{it.teamId==id};Page(t?.name?:"Team"){Text("Coach: ${t?.coachName.orEmpty()}");Text("Roster",style=MaterialTheme.typography.titleLarge);ps.forEach{ListItem(headlineContent={Text("#${it.jerseyNumber} ${it.name}")}, supportingContent={Text(it.position)}, modifier=Modifier.clickable{onPlayer(it.id)})}}}
 @Composable fun PlayerDetail(vm:HoopViewModel,id:String){val p=vm.players.collectAsState().value.firstOrNull{it.id==id};Page(p?.name?:"Player"){Text("#${p?.jerseyNumber} • ${p?.position}");val s=p?.stats?:PlayerStats();StatGrid(listOf("PTS" to s.points,"REB" to s.rebounds,"AST" to s.assists,"STL" to s.steals,"BLK" to s.blocks,"GP" to s.gamesPlayed))}}
 @Composable fun StatGrid(v:List<Pair<String,Int>>){v.chunked(3).forEach{r->Row(Modifier.fillMaxWidth()){r.forEach{(k,n)->Card(Modifier.weight(1f).padding(4.dp)){Column(Modifier.padding(14.dp),horizontalAlignment=Alignment.CenterHorizontally){Text("$n",style=MaterialTheme.typography.headlineSmall,fontWeight=FontWeight.Bold);Text(k)}}}}}}
-@Composable fun LiveGameScreen(vm:HoopViewModel,id:String){LaunchedEffect(id){vm.watchGame(id)};val g by vm.live.collectAsState();val e by vm.events.collectAsState();val meta=vm.games.collectAsState().value.firstOrNull{it.id==id};Page("Live Game"){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceEvenly){Score(meta?.teamAName?:"Team A",g?.teamAScore?:0);Column(horizontalAlignment=Alignment.CenterHorizontally){Status(g?.status?:"scheduled");Text("Q${g?.quarter?:1}");Text(clock(g?.clockSeconds?:600),style=MaterialTheme.typography.headlineMedium)}};Score(meta?.teamBName?:"Team B",g?.teamBScore?:0)};if(vm.canEdit){ScorerPanel(vm,id,meta)};Text("Play-by-play",style=MaterialTheme.typography.titleLarge);e.forEach{ListItem(headlineContent={Text(it.text)}, supportingContent={Text("Q${it.quarter} • ${clock(it.clockSeconds)}")})}}}
+@Composable
+fun LiveGameScreen(
+    vm: HoopViewModel,
+    id: String
+) {
+    LaunchedEffect(id) {
+        vm.watchGame(id)
+    }
+
+    val liveGame by vm.live.collectAsState()
+    val gameEvents by vm.events.collectAsState()
+
+    val gameSummary = vm.games
+        .collectAsState()
+        .value
+        .firstOrNull { it.id == id }
+
+    Page("Live Game") {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Score(
+                name = gameSummary?.teamAName ?: "Team A",
+                n = liveGame?.teamAScore ?: 0
+            )
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Status(liveGame?.status ?: "scheduled")
+
+                Text(
+                    text = "Q${liveGame?.quarter ?: 1}"
+                )
+
+                Text(
+                    text = clock(
+                        liveGame?.clockSeconds ?: 600
+                    ),
+                    style = MaterialTheme.typography.headlineMedium
+                )
+            }
+
+            Score(
+                name = gameSummary?.teamBName ?: "Team B",
+                n = liveGame?.teamBScore ?: 0
+            )
+        }
+
+        Spacer(
+            modifier = Modifier.height(12.dp)
+        )
+
+        if (vm.canEdit) {
+            ScorerPanel(
+                vm = vm,
+                id = id,
+                g = gameSummary
+            )
+
+            Spacer(
+                modifier = Modifier.height(12.dp)
+            )
+        }
+
+        Text(
+            text = "Play-by-play",
+            style = MaterialTheme.typography.titleLarge
+        )
+
+        if (gameEvents.isEmpty()) {
+            Text(
+                text = "No game events yet.",
+                color = Color.Gray,
+                modifier = Modifier.padding(vertical = 12.dp)
+            )
+        }
+
+        gameEvents.forEach { event ->
+            ListItem(
+                headlineContent = {
+                    Text(event.text)
+                },
+                supportingContent = {
+                    Text(
+                        "Q${event.quarter} • " +
+                            clock(event.clockSeconds)
+                    )
+                }
+            )
+        }
+    }
+}
+
 @Composable fun Score(name:String,n:Int){Column(horizontalAlignment=Alignment.CenterHorizontally){Text(name,fontWeight=FontWeight.Bold);Text("$n",style=MaterialTheme.typography.displayMedium,fontWeight=FontWeight.Black)}}
 fun clock(s:Int)="%02d:%02d".format(s/60,s%60)
 @Composable fun ScorerPanel(vm:HoopViewModel,id:String,g:GameSummary?){var tab by remember{mutableIntStateOf(0)};val players=vm.players.collectAsState().value.filter{it.teamId==(if(tab==0)g?.teamAId else g?.teamBId)};Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){Row{Button({tab=0}){Text(g?.teamAName?:"A")};Spacer(Modifier.width(8.dp));Button({tab=1}){Text(g?.teamBName?:"B")}};players.take(8).forEach{p->Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("#${p.jerseyNumber} ${p.name}",Modifier.weight(1f));listOf(1,2,3).forEach{n->FilledTonalButton({vm.addScore(id,if(tab==0)"A" else "B",if(tab==0)g?.teamAId.orEmpty() else g?.teamBId.orEmpty(),p,n)},contentPadding=PaddingValues(10.dp)){Text("+$n")}}}};Row{listOf("live","halftime","finished").forEach{s->TextButton({vm.updateLive(id,mapOf("status" to s))}){Text(s)}}};Row{Button({vm.updateLive(id,mapOf("quarter" to ((vm.live.value?.quarter?:1)+1),"clockSeconds" to 600))}){Text("Next quarter")};Spacer(Modifier.width(8.dp));Button({vm.updateLive(id,mapOf("clockRunning" to !(vm.live.value?.clockRunning?:false)))}){Text(if(vm.live.value?.clockRunning==true)"Pause clock" else "Start clock")}}}}}

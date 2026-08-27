@@ -1,1 +1,2 @@
-<resources><string name="app_name">HoopLive</string></resources>
+<resources><string name="app_name">HoopLive</string>    <string name="default_web_client_id">672934671626-a8hhmdtsjv50oo6kma95ic89tj5dmhjm.apps.googleusercontent.com</string>
+</resources>
